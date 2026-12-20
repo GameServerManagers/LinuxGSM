@@ -75,3 +75,18 @@ if [ "${shortname}" == "bmp" ] && ! grep -qE '^[[:space:]]*AuthKey[[:space:]]*=[
 		core_exit.sh
 	fi
 fi
+
+# Counter-Strike 2 takes the game mode, map and CSTV port from the start parameters, which run after the game server config.
+if [ "${shortname}" == "cs2" ] && { [ "${commandname}" == "START" ] || [ "${commandname}" == "DEBUG" ]; } && [[ "${startparameters}" == *"+game_type"* ]]; then
+	cs2overriddenlines="$(grep -nE "^[[:space:]]*(game_alias|game_type|game_mode|sv_game_mode_flags|mapgroup|map|tv_port)[[:space:]]" "${servercfgfullpath}" 2> /dev/null | tr -d '\r')"
+	if [ -n "${cs2overriddenlines}" ]; then
+		fn_print_warn_nl "${servercfg} has settings that the LinuxGSM config overrides"
+		echo -e "* ${servercfgfullpath}"
+		while IFS=: read -r linenumber line; do
+			printf '  line %s: %s\n' "${linenumber}" "${line}"
+		done <<< "${cs2overriddenlines}"
+		echo -e "* Set gametype, gamemode, gamemodeflags, mapgroup, defaultmap and sourcetvport in ${configdirserver}/${selfname}.cfg"
+		fn_script_log_warn "${servercfg} has settings that the LinuxGSM config overrides"
+	fi
+	unset cs2overriddenlines linenumber line
+fi
