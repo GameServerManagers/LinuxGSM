@@ -630,6 +630,18 @@
           "variable": "queryport",
           "default": 27015,
           "protocols": ["udp"]
+        },
+        {
+          "label": "RCON",
+          "variable": "rconport",
+          "default": 27015,
+          "protocols": ["tcp"]
+        },
+        {
+          "label": "SourceTV",
+          "variable": "sourcetvport",
+          "default": 27020,
+          "protocols": ["udp"]
         }
       ]
     },
