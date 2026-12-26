@@ -22,8 +22,8 @@ fn_install_dotnet_repo() {
 		# If the required .NET package is unavailable in Ubuntu/Debian repos, add the Microsoft repo.
 		if ! apt-cache show "${dotnetpackage}" > /dev/null 2>&1; then
 			if [ "${autodepinstall}" == "0" ]; then
-				fn_fetch_file "https://packages.microsoft.com/config/${distroid}/${distroversion}/packages-microsoft-prod.deb" "" "" "" "/tmp" "packages-microsoft-prod.deb" "" "" "" ""
-				sudo dpkg -i /tmp/packages-microsoft-prod.deb
+				fn_fetch_file "https://packages.microsoft.com/config/${distroid}/${distroversion}/packages-microsoft-prod.deb" "" "" "" "${tmpdir}" "packages-microsoft-prod.deb" "" "" "forcedl" ""
+				sudo dpkg -i "${tmpdir}/packages-microsoft-prod.deb"
 			else
 				fn_print_information_nl "Installing Microsoft repository."
 				fn_print_warning_nl "${nosudomessage}"
