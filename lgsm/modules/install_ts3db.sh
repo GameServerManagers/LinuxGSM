@@ -8,7 +8,7 @@
 moduleselfname="$(basename "$(readlink -f "${BASH_SOURCE[0]}")")"
 
 fn_install_ts3db_mariadb() {
-	if [ ! -f "${serverfiles}/libts3db_mariadb.so" ]; then
+	if [ ! -f "${serverfiles}/libmariadb.so.2" ] && [ -f "${serverfiles}/redist/libmariadb.so.2" ]; then
 		echo -e "copying libmariadb.so.2...\c"
 		cp "${serverfiles}/redist/libmariadb.so.2" "${serverfiles}"
 		exitcode=$?
@@ -68,6 +68,6 @@ fn_print_information_nl "Save these details for later."
 fn_print_information_nl "Key also saved in:"
 echo -e "${serverfiles}/privilege_key.txt"
 cd "${executabledir}" || exit
-./ts3server_startscript.sh start inifile=ts3-server.ini 2>&1 | tee "${serverfiles}/privilege_key.txt"
+./ts3server_startscript.sh start inifile="${servercfgfullpath}" 2>&1 | tee "${serverfiles}/privilege_key.txt"
 fn_sleep_time_5
 ./ts3server_startscript.sh stop
