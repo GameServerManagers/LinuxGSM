@@ -801,6 +801,8 @@ fn_info_messages_ports() {
 		portcommand="ss -tuplwn | grep q4ded.x86"
 	elif [ "${shortname}" == "fivem" ]; then
 		portcommand="ss -tuplwn | grep ld-musl"
+	elif [ "${shortname}" == "ts3" ]; then
+		portcommand="ss -tuplwn | grep ts3server"
 	elif [ "${shortname}" == "rwr" ]; then
 		portcommand="ss -tuplwn | grep rwr_server"
 	elif [ "${shortname}" == "hyt" ] || [ "${shortname}" == "mc" ] || [ "${shortname}" == "nec" ] || [ "${shortname}" == "pmc" ] || [ "${shortname}" == "vpmc" ] || [ "${shortname}" == "wmc" ]; then
