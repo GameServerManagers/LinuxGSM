@@ -17,6 +17,25 @@ if [ "${shortname}" == "jk2" ] && [ ! -f "${servercfgfullpath}" ] && [ -f "${sys
 	mv "${systemdir}/${servercfg}" "${servercfgfullpath}"
 fi
 
+# TeamSpeak 3.15 replaced ts3server.ini with a YAML config.
+if [ "${shortname}" == "ts3" ] && [ -f "${servercfgdir}/${selfname}.ini" ] && [ -f "${serverfiles}/ts3server_migrate.sh" ]; then
+	fn_print_info_nl "Converting ${selfname}.ini to ${servercfg}"
+	fn_script_log_info "Converting ${selfname}.ini to ${servercfg}"
+	# Rename the old query IP list settings, ts3server_migrate.sh does not know them and would skip them.
+	sed -i -e 's/^query_ip_whitelist=/query_ip_allowlist=/' -e 's/^query_ip_blacklist=/query_ip_denylist=/' "${servercfgdir}/${selfname}.ini"
+	if (cd "${serverfiles}" && ./ts3server_migrate.sh --force --output "${servercfgfullpath}" inifile="${servercfgdir}/${selfname}.ini"); then
+		mv "${servercfgdir}/${selfname}.ini" "${servercfgdir}/${selfname}.ini.bak"
+	else
+		fn_print_fail_nl "Unable to convert ${selfname}.ini to ${servercfg}"
+		fn_script_log_fail "Unable to convert ${selfname}.ini to ${servercfg}"
+		if [ "${commandname}" != "STOP" ]; then
+			# Do not start with the default config, including when called by another command (e.g. update) with exitbypass.
+			unset exitbypass
+			core_exit.sh
+		fi
+	fi
+fi
+
 if [ -n "${servercfgfullpath}" ] && [ ! -f "${servercfgfullpath}" ]; then
 	fn_print_warn_nl "Configuration file missing!"
 	echo -e "${servercfgfullpath}"

@@ -7,37 +7,47 @@
 
 moduleselfname="$(basename "$(readlink -f "${BASH_SOURCE[0]}")")"
 
-# 3.15 replaced ts3server.ini with a YAML config and updates the database.
-fn_update_migrate() {
-	if [ -f "${serverfiles}/ts3server.sqlitedb" ] && [ ! -f "${serverfiles}/ts3server.sqlitedb.pre-3.15.bak" ]; then
-		echo -en "backing up ts3server.sqlitedb..."
-		if ! cp -p "${serverfiles}/ts3server.sqlitedb" "${serverfiles}/ts3server.sqlitedb.pre-3.15.bak"; then
-			fn_print_fail_eol_nl
-			fn_script_log_fail "Backing up ts3server.sqlitedb"
-			core_exit.sh
-		fi
-		fn_print_ok_eol_nl
-		fn_script_log_pass "Backing up ts3server.sqlitedb"
-	fi
-	# Rename the old query IP list settings, ts3server_migrate.sh does not know them and would skip them.
-	sed -i -e 's/^query_ip_whitelist=/query_ip_allowlist=/' -e 's/^query_ip_blacklist=/query_ip_denylist=/' "${servercfgdir}/${selfname}.ini"
-	echo -e "converting ${selfname}.ini to ${servercfg}"
-	if ! (cd "${serverfiles}" && ./ts3server_migrate.sh --force --output "${servercfgfullpath}" inifile="${servercfgdir}/${selfname}.ini"); then
-		fn_print_failure_nl "Unable to convert ${selfname}.ini to ${servercfg}"
-		fn_script_log_fail "Converting ${selfname}.ini to ${servercfg}"
-		core_exit.sh
-	fi
-	mv "${servercfgdir}/${selfname}.ini" "${servercfgdir}/${selfname}.ini.pre-3.15.bak"
-	fn_script_log_pass "Converting ${selfname}.ini to ${servercfg}"
-}
-
 fn_update_dl() {
 	# Download and extract files to serverfiles.
 	fn_fetch_file "${remotebuildurl}" "" "" "" "${tmpdir}" "${remotebuildfilename}" "nochmodx" "norun" "forcedl" "${remotebuildhash}"
-	fn_dl_extract "${tmpdir}" "${remotebuildfilename}" "${serverfiles}" "teamspeak-server-ts3-${remotebuild}-linux-${arch}"
+	fn_update_backup_db
+	remotebuilddir=$(tar -tf "${tmpdir}/${remotebuildfilename}" 2> /dev/null | head -n 1 | cut -d "/" -f 1)
+	fn_dl_extract "${tmpdir}" "${remotebuildfilename}" "${serverfiles}" "${remotebuilddir}"
 	fn_clear_tmp
-	if [ -f "${servercfgdir}/${selfname}.ini" ]; then
-		fn_update_migrate
+}
+
+fn_update_backup_db() {
+	ts3db="${serverfiles}/ts3server.sqlitedb"
+	ts3dbbackup="${ts3db}.${localbuild}.bak"
+	if [ "${firstcommandname}" == "INSTALL" ] || [ ! -f "${ts3db}" ] || [ -f "${ts3dbbackup}" ]; then
+		return
+	fi
+	if [ "$(printf '%s\n' "3.15.0" "${localbuild}" | sort -V | head -n 1)" == "3.15.0" ]; then
+		return
+	fi
+	echo -en "backing up ts3server.sqlitedb..."
+	if ! cp -p "${ts3db}" "${ts3dbbackup}"; then
+		rm -f "${ts3dbbackup:?}"
+		fn_print_fail_eol_nl
+		fn_script_log_fail "Backing up ${ts3db}"
+		core_exit.sh
+	fi
+	fn_print_ok_eol_nl
+	fn_script_log_pass "Backing up ${ts3db} to ${ts3dbbackup}"
+}
+
+fn_update_check_requirements() {
+	if [ -z "${remotebuildurl}" ] || [ "${remotebuildurl}" == "null" ]; then
+		fn_print_fail_nl "TeamSpeak 3 ${remotebuild} is not available for ${arch}"
+		fn_script_log_fail "TeamSpeak 3 ${remotebuild} is not available for ${arch}"
+		rm -f "${lockdir:?}/update.lock"
+		core_exit.sh
+	fi
+	if [ "$(printf '%s\n' "${glibc}" "${glibcversion}" | sort -V | head -n 1)" != "${glibc}" ]; then
+		fn_print_fail_nl "TeamSpeak 3 ${remotebuild} requires glibc ${glibc}, installed: ${glibcversion}. Distro upgrade is required"
+		fn_script_log_fail "TeamSpeak 3 ${remotebuild} requires glibc ${glibc}, installed: ${glibcversion}. Distro upgrade is required"
+		rm -f "${lockdir:?}/update.lock"
+		core_exit.sh
 	fi
 }
 
@@ -45,7 +55,7 @@ fn_update_localbuild() {
 	# Gets local build info.
 	fn_print_dots "Checking local build: ${remotelocation}"
 	# Uses log file to get local build.
-	localbuild=$(grep -Eo "TeamSpeak (3 )?Server ((\.)?[0-9]{1,3}){1,3}\.[0-9]{1,3}" "$(find "${serverfiles}"/* -name "ts*server*_0.log" 2> /dev/null | sort | tail -1)" | grep -Eo "((\.)?[0-9]{1,3}){1,3}\.[0-9]{1,3}" | tail -1)
+	localbuild=$(grep -Eo "TeamSpeak (3 )?Server [0-9]+(\.[0-9]+)+" "$(find "${serverfiles}" \( -name "ts3server*_0.log" -o -name "tsserver*_0.log" \) -printf '%T@ %p\n' 2> /dev/null | sort -n | tail -1 | cut -d " " -f 2-)" | grep -Eo "[0-9]+(\.[0-9]+)+$" | tail -1)
 	if [ -z "${localbuild}" ]; then
 		fn_print_error "Checking local build: ${remotelocation}: missing local build info"
 		fn_script_log_error "Missing local build info"
@@ -125,6 +135,7 @@ fn_update_compare() {
 
 		if [ "${commandname}" == "UPDATE" ]; then
 			unset updateonstart
+			fn_update_check_requirements
 			fn_update_apply fn_update_dl
 			if [ "${updatestatus}" == "0" ] && [ "${localbuild}" == "0" ]; then
 				exitbypass=1
@@ -184,6 +195,7 @@ remotelocation="teamspeak.com"
 
 if [ "${firstcommandname}" == "INSTALL" ]; then
 	fn_update_remotebuild
+	fn_update_check_requirements
 	fn_update_dl
 else
 	fn_print_dots "Checking for update"
