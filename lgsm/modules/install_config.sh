@@ -819,7 +819,7 @@ elif [ "${shortname}" == "ts" ]; then
 	fn_set_config_vars
 	fn_list_config_locations
 elif [ "${shortname}" == "ts3" ]; then
-	array_configs+=(ts3server.ini)
+	array_configs+=(tsserver.yaml)
 	fn_default_config_remote
 	fn_list_config_locations
 elif [ "${shortname}" == "tw" ]; then

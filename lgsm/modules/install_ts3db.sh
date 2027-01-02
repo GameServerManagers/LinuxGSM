@@ -8,20 +8,6 @@
 moduleselfname="$(basename "$(readlink -f "${BASH_SOURCE[0]}")")"
 
 fn_install_ts3db_mariadb() {
-	if [ ! -f "${serverfiles}/libts3db_mariadb.so" ]; then
-		echo -e "copying libmariadb.so.2...\c"
-		cp "${serverfiles}/redist/libmariadb.so.2" "${serverfiles}"
-		exitcode=$?
-		if [ "${exitcode}" -ne 0 ]; then
-			fn_print_fail_eol_nl
-			fn_script_log_fail "copying libmariadb.so.2"
-			core_exit.sh
-		else
-			fn_print_ok_eol_nl
-			fn_script_log_pass "copying libmariadb.so.2"
-		fi
-	fi
-
 	echo -e ""
 	echo -e "${bold}${lightyellow}Configure ${gamename} Server for MariaDB${default}"
 	fn_messages_separator
@@ -32,19 +18,15 @@ fn_install_ts3db_mariadb() {
 	read -rp "Enter MariaDB database name: " mariadbname
 	read -rp "Enter MariaDB socket path: " mariadbsocket
 
-	{
-		echo -e "[config]"
-		echo -e "host='${mariahostname}'"
-		echo -e "port='${mariaport}'"
-		echo -e "username='${mariausername}'"
-		echo -e "password='${mariapassword}'"
-		echo -e "database='${mariadbname}'"
-		echo -e "socket='${mariadbsocket}'"
-	} >> "${servercfgdir}/ts3db_mariadb.ini"
-	sed -i "s/dbplugin=ts3db_sqlite3/dbplugin=ts3db_mariadb/g" "${servercfgfullpath}"
-	sed -i "s/dbpluginparameter=/dbpluginparameter=ts3db_mariadb.ini/g" "${servercfgfullpath}"
-	sed -i "s/dbsqlcreatepath=create_sqlite\//dbsqlcreatepath=create_mariadb\//g" "${servercfgfullpath}"
-	echo -e "updating ts3db_mariadb.ini."
+	mariapassword=$(sed -e "s/'/''/g" -e 's/[\\&|]/\\&/g' <<< "${mariapassword}")
+	sed -i "s|plugin: sqlite3|plugin: mariadb|g" "${servercfgfullpath}"
+	sed -i "s|host: 127.0.0.1|host: '${mariahostname}'|g" "${servercfgfullpath}"
+	sed -i "s|port: 3306|port: ${mariaport}|g" "${servercfgfullpath}"
+	sed -i "s|username: \"\"|username: '${mariausername}'|g" "${servercfgfullpath}"
+	sed -i "s|password: \"\"|password: '${mariapassword}'|g" "${servercfgfullpath}"
+	sed -i "s|name: teamspeak|name: '${mariadbname}'|g" "${servercfgfullpath}"
+	sed -i "s|socket: \"\"|socket: '${mariadbsocket}'|g" "${servercfgfullpath}"
+	echo -e "updating ${servercfg}."
 	fn_sleep_time_1
 }
 
@@ -68,6 +50,6 @@ fn_print_information_nl "Save these details for later."
 fn_print_information_nl "Key also saved in:"
 echo -e "${serverfiles}/privilege_key.txt"
 cd "${executabledir}" || exit
-./ts3server_startscript.sh start inifile=ts3-server.ini 2>&1 | tee "${serverfiles}/privilege_key.txt"
+./ts3server_startscript.sh start --config-file "${servercfgfullpath}" 2>&1 | tee "${serverfiles}/privilege_key.txt"
 fn_sleep_time_5
 ./ts3server_startscript.sh stop

@@ -39,7 +39,7 @@ else
 fi
 
 if [ "${shortname}" == "ts3" ]; then
-	touch "${executabledir}/.ts3server_license_accepted"
+	touch "${executabledir}/.tsserver_license_accepted"
 elif [ "${shortname}" == "mc" ] || [ "${shortname}" == "pmc" ]; then
 	touch "${serverfiles}/eula.txt"
 	echo -e "eula=true" > "${serverfiles}/eula.txt"

@@ -27,10 +27,11 @@ fn_serveradmin_password_prompt() {
 
 fn_serveradmin_password_set() {
 	# Start server in "new password mode".
-	ts3serverpass="1"
+	export TSSERVER_QUERY_ADMIN_PASSWORD="${newpassword}"
 	exitbypass=1
 	command_start.sh
 	fn_firstcommand_reset
+	unset TSSERVER_QUERY_ADMIN_PASSWORD
 	fn_print_ok_nl "New password applied"
 	fn_script_log_pass "New ServerAdmin password applied"
 }
@@ -44,8 +45,6 @@ if [ "${status}" != "0" ]; then
 	command_stop.sh
 	fn_firstcommand_reset
 	fn_serveradmin_password_set
-	parms="serveradmin_password=\"${newpassword}\" inifile=\"${servercfgfullpath}\" > /dev/null 2>&1"
-	ts3serverpass="0"
 	command_restart.sh
 	fn_firstcommand_reset
 else

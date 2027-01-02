@@ -2973,7 +2973,7 @@
           "variable": "httpsqueryport",
           "default": 10443,
           "protocols": ["tcp"],
-          "note": "Off by default. Add https to query_protocols in ts3server.ini to open it."
+          "note": "Off by default. Set enable to 1 under query https in ts3server.yaml to open it."
         },
         {
           "label": "File Transfer",
