@@ -713,26 +713,26 @@ fn_info_game_ti() {
 	serverpasswordenabled="${serverpasswordenabled:-"NOT SET"}"
 }
 
-# Config Type: ini
+# Config Type: yaml
 # Parameters: false
-# Comment: ; or #
-# Example: default_voice_port=9987
-# Filetype: ini
+# Comment: #
+# Example: default-voice-port: 9987
+# Filetype: yaml
 fn_info_game_ts3() {
 	if [ -f "${servercfgfullpath}" ]; then
-		fn_info_game_ini "configip" "voice_ip"
-		fn_info_game_ini "dbplugin" "dbplugin"
-		fn_info_game_ini "fileport" "filetransfer_port"
-		fn_info_game_ini "port" "default_voice_port"
-		fn_info_game_ini "httpqueryport" "query_http_port"
-		fn_info_game_ini "httpsqueryport" "query_https_port"
-		fn_info_game_ini "queryport" "query_port"
-		fn_info_game_ini "configqueryip" "query_ip"
-		fn_info_game_ini "sshqueryport" "query_ssh_port"
+		configip=$(sed -nr '/^  voice-ip:/,/^  [a-z]/ s/^ *(voice-ip:|-)[^0-9a-f:]*([0-9a-f.:]+).*/\2/p' "${servercfgfullpath}")
+		dbplugin=$(sed -nr 's/^    plugin: *"?([a-z0-9]+).*/\1/p' "${servercfgfullpath}")
+		fileport=$(sed -nr 's/^  filetransfer-port: *([0-9]+).*/\1/p' "${servercfgfullpath}")
+		port=$(sed -nr 's/^  default-voice-port: *([0-9]+).*/\1/p' "${servercfgfullpath}")
+		httpqueryport=$(sed -nr '/^    http:/,/^ {0,4}[a-z]/ s/^      port: *([0-9]+).*/\1/p' "${servercfgfullpath}")
+		httpsqueryport=$(sed -nr '/^    https:/,/^ {0,4}[a-z]/ s/^      port: *([0-9]+).*/\1/p' "${servercfgfullpath}")
+		queryport=$(sed -nr '/^    raw:/,/^ {0,4}[a-z]/ s/^      port: *([0-9]+).*/\1/p' "${servercfgfullpath}")
+		configqueryip=$(sed -nr '/^    raw:/,/^ {0,4}[a-z]/ s/^ *(ip:|-)[^0-9a-f:]*([0-9a-f.:]+).*/\2/p' "${servercfgfullpath}")
+		sshqueryport=$(sed -nr '/^    ssh:/,/^ {0,4}[a-z]/ s/^      port: *([0-9]+).*/\1/p' "${servercfgfullpath}")
 	fi
-	# query_ip can list several addresses (e.g. "0.0.0.0, ::"), use the first.
-	configqueryip="${configqueryip%%,*}"
-	configqueryip="${configqueryip// /}"
+	# voice-ip and query ip can list several addresses (e.g. 0.0.0.0 and "::"), use the first.
+	configip="${configip%%$'\n'*}"
+	configqueryip="${configqueryip%%$'\n'*}"
 	configip="${configip:-"0.0.0.0"}"
 	dbplugin="${dbplugin:-"NOT SET"}"
 	fileport="${fileport:-"0"}"

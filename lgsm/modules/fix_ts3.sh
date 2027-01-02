@@ -7,7 +7,7 @@
 
 moduleselfname="$(basename "$(readlink -f "${BASH_SOURCE[0]}")")"
 
-# Creates a blank ts3server.ini if it does not exist.
+# Creates a blank config file if it does not exist.
 if [ ! -f "${servercfgfullpath}" ]; then
 	fixname="create blank ${servercfg}"
 	fn_fix_msg_start
@@ -16,16 +16,15 @@ if [ ! -f "${servercfgfullpath}" ]; then
 fi
 
 # Accept license.
-if [ ! -f "${executabledir}/.ts3server_license_accepted" ]; then
-	install_eula.sh
-fi
-
-# Fixes: makes libmariadb2 available #1924.
-if [ ! -f "${serverfiles}/libmariadb.so.2" ] && [ -f "${serverfiles}/redist/libmariadb.so.2" ]; then
-	fixname="libmariadb.so.2"
-	fn_fix_msg_start
-	cp "${serverfiles}/redist/libmariadb.so.2" "${serverfiles}/libmariadb.so.2"
-	fn_fix_msg_end
+if [ ! -f "${executabledir}/.tsserver_license_accepted" ]; then
+	if [ -f "${executabledir}/.ts3server_license_accepted" ]; then
+		fixname="migrate license acceptance"
+		fn_fix_msg_start
+		touch "${executabledir}/.tsserver_license_accepted"
+		fn_fix_msg_end
+	else
+		install_eula.sh
+	fi
 fi
 
 # Fixes: failed to register local accounting service: No such file or directory.
